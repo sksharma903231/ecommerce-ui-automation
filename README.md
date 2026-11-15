@@ -1,3 +1,5 @@
+[![Decathlon UI automation](https://github.com/sksharma903231/ecommerce-ui-automation/actions/workflows/selenium-tests.yml/badge.svg)](https://github.com/sksharma903231/ecommerce-ui-automation/actions/workflows/selenium-tests.yml)
+
 # E-commerce UI Automation — Decathlon India
 
 Maintainable Java/Selenium UI automation for verified product-discovery
