@@ -14,4 +14,12 @@ public class BasePage {
         this.driver = Objects.requireNonNull(driver, "WebDriver must not be null");
         this.methods = new MethodFactory(driver);
     }
+
+    public String getCurrentUrl() {
+        return methods.getCurrentUrl();
+    }
+
+    public String getPageTitle() {
+        return methods.getPageTitle();
+    }
 }

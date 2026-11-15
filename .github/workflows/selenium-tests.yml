@@ -32,4 +32,3 @@ jobs:
           path: |
             target/surefire-reports/
             reports/
-            logs/

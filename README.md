@@ -14,7 +14,6 @@ behavior, and unsupported flows remain explicit in the scenario inventory.
 | Browser automation | Selenium Java 4.51.0 |
 | Test framework | TestNG 7.11.0 |
 | Reporting | ExtentReports 5.1.2 |
-| Logging | Log4j2 2.26.1 |
 | Browser | Google Chrome, headed or headless |
 
 ## Architecture
@@ -27,7 +26,6 @@ src/main/java/com/sksharma/automation/
   driver/                           ThreadLocal Chrome lifecycle
   factory/                          Shared Selenium interactions and waits
   pages/                            Shared BasePage
-  utils/                            Logging and common wait utilities
 src/test/java/com/sksharma/automation/
   tests/decathlon/                  Business-level Decathlon scenarios
   dataproviders/                    Decathlon search query fixtures/provider
@@ -118,12 +116,11 @@ graphical session; CI uses headless mode.
   each report
 - JSON execution summaries: `reports/analytics/`
 - Surefire XML and text: `target/surefire-reports/`
-- Log4j output: `logs/`
 
 The TestNG listener is registered through
 `src/test/resources/META-INF/services/org.testng.ITestNGListener`. It records
 test outcomes in ExtentReports, captures screenshots for failures, and writes
-analytics on execution completion. Reporting errors are logged and do not
+analytics on execution completion. Reporting errors are output to stderr and do not
 replace the original test outcome. Reports use unique timestamped filenames
 and are never overwritten.
 
@@ -139,7 +136,7 @@ parameters.
 
 `.github/workflows/selenium-tests.yml` configures Temurin Java 21 and Chrome,
 runs the complete suite headlessly with a 15-minute timeout, and uploads Surefire output,
-ExtentReports, screenshots, analytics, and logs even when the test step fails.
+ExtentReports, screenshots, and analytics even when the test step fails.
 The workflow has not yet been verified by a hosted GitHub Actions run.
 
 ## Known limitations

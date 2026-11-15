@@ -29,9 +29,12 @@ public class DriverFactory {
             ChromeOptions options = new ChromeOptions();
             if (ConfigReader.getBooleanProperty("headless")) {
                 options.addArguments("--headless=new", "--no-sandbox",
-                        "--disable-dev-shm-usage");
+                        "--disable-dev-shm-usage", "--window-size=1920,1080");
             }
             driver = new ChromeDriver(options);
+            if (!ConfigReader.getBooleanProperty("headless")) {
+                driver.manage().window().maximize();
+            }
         } else {
             throw new IllegalArgumentException("Unsupported browser: " + browser);
         }

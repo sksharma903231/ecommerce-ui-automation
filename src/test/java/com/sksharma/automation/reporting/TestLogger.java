@@ -3,8 +3,6 @@ package com.sksharma.automation.reporting;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.Status;
-import com.sksharma.automation.utils.LoggerUtils;
-import org.apache.logging.log4j.Logger;
 
 import java.util.function.Consumer;
 
@@ -12,7 +10,6 @@ public final class TestLogger {
 
     private static final ThreadLocal<ExtentTest> EXTENT_TEST =
             new ThreadLocal<>();
-    private static final Logger LOGGER = LoggerUtils.getLogger(TestLogger.class);
 
     private TestLogger() {
         // Prevent object creation.
@@ -80,13 +77,6 @@ public final class TestLogger {
 
     private static void recordLoggingFailure(String event,
                                              Throwable loggingFailure) {
-        try {
-            LOGGER.error("Unable to write '{}' to the Extent report.",
-                    event, loggingFailure);
-        } catch (RuntimeException | AssertionError diagnosticFailure) {
-            if (diagnosticFailure != loggingFailure) {
-                loggingFailure.addSuppressed(diagnosticFailure);
-            }
-        }
+        System.err.println("Unable to write '" + event + "' to Extent report: " + loggingFailure.getMessage());
     }
 }

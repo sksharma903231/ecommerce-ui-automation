@@ -8,10 +8,16 @@ public final class DecathlonSearchElements {
 
     public static final By SEARCH_INPUT = By.cssSelector("input[type='search']");
     public static final By PRODUCT_LINKS = By.cssSelector("a[href*='/p/']");
-    public static final By FILTER_BUTTONS = By.cssSelector("button,[role='button']");
+    public static final By FILTER_BUTTONS = By.cssSelector(
+            "[data-test-id*='filter-sidebar'] button, [data-test-id*='sort-bar'] button, [data-test-id*='top-filters'] button, aside button");
+    public static final By CLEAR_ALL_BUTTON = By.cssSelector(
+            "[data-test-id='filter-sidebar-desktop:clear-all-filters-button'], [data-test-id*='clear-all']");
     public static final By BRAND_CHOICES = By.cssSelector(
-            "input[type='checkbox'],input[type='radio']");
-    public static final By SORT_OPTIONS = By.cssSelector("button,[role='option'],[role='menuitem'],[role='menuitemradio']");
+            "[data-test-id*='filter-sidebar'] input[type='checkbox'], [data-test-id*='filter-sidebar'] input[type='radio'], aside input[type='checkbox'], aside input[type='radio']");
+    public static final By SORT_DROPDOWN_BUTTON = By.cssSelector(
+            "[data-test-id='sort-bar-desktop:dropdown-button'], [data-test-id*='sort-bar'] button");
+    public static final By SORT_OPTIONS = By.cssSelector(
+            "[data-test-id*='sort'] [role='option'], [data-test-id*='sort'] [role='menuitem'], [data-test-id*='sort'] button");
     public static final By MEN_CATEGORY_NAV = By.cssSelector("[data-test-id='navigation-category-Men']");
     public static final By MEN_FOOTWEAR_GROUP =
             By.cssSelector("[data-test-id='navigation-category-group-Men_Footwear']");

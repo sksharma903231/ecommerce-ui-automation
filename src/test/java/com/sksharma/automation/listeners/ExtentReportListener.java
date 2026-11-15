@@ -6,8 +6,6 @@ import com.aventstack.extentreports.ExtentTest;
 import com.sksharma.automation.reports.ExtentReportManager;
 import com.sksharma.automation.reporting.TestLogger;
 import com.sksharma.automation.reporting.ExecutionAnalytics;
-import com.sksharma.automation.utils.LoggerUtils;
-import org.apache.logging.log4j.Logger;
 import org.testng.IExecutionListener;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
@@ -28,8 +26,6 @@ public class ExtentReportListener implements IExecutionListener, ITestListener,
         IConfigurationListener {
 
     private static final ExecutionAnalytics ANALYTICS = new ExecutionAnalytics();
-    private static final Logger LOGGER =
-            LoggerUtils.getLogger(ExtentReportListener.class);
 
     @Override
     public void onExecutionStart() {
@@ -212,16 +208,7 @@ public class ExtentReportListener implements IExecutionListener, ITestListener,
             }
         }
 
-        try {
-            LOGGER.error(
-                    "Unable to record Extent report event '{}' for test {}.",
-                    event,
-                    testName,
-                    reportingFailure
-            );
-        } catch (RuntimeException | AssertionError diagnosticFailure) {
-            addSuppressedSafely(reportingFailure, diagnosticFailure);
-        }
+        System.err.println("Unable to record Extent report event '" + event + "' for test " + testName + ": " + reportingFailure.getMessage());
     }
 
     private void addSuppressedSafely(Throwable primary, Throwable secondary) {

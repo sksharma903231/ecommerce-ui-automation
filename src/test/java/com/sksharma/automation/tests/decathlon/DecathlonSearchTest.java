@@ -3,18 +3,14 @@ package com.sksharma.automation.tests.decathlon;
 import com.sksharma.automation.applications.decathlon.pages.DecathlonProductPage;
 import com.sksharma.automation.applications.decathlon.pages.DecathlonHomePage;
 import com.sksharma.automation.applications.decathlon.pages.DecathlonSearchPage;
-import com.sksharma.automation.config.ConfigReader;
 import com.sksharma.automation.dataproviders.DecathlonSearchData;
 import com.sksharma.automation.tests.BaseTest;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import org.testng.annotations.DataProvider;
-import org.openqa.selenium.support.ui.WebDriverWait;
-import org.openqa.selenium.WebElement;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -26,7 +22,7 @@ public class DecathlonSearchTest extends BaseTest {
     public void searchShowsProductNamesPricesAndLinks() {
         DecathlonHomePage home = new DecathlonHomePage(driver).open();
         DecathlonSearchPage page = home.searchFor(QUERY);
-        Assert.assertTrue(driver.getCurrentUrl().contains("/search"),
+        Assert.assertTrue(page.getCurrentUrl().contains("/search"),
                 "Search should navigate to the product results route");
         var products = page.productResults();
         Assert.assertFalse(products.isEmpty(), "Search should return product links");
@@ -37,7 +33,7 @@ public class DecathlonSearchTest extends BaseTest {
                 "Visible product listing should include a displayed price");
         Assert.assertTrue(product.href().contains("/p/"),
                 "Result should link to a product detail route");
-        Assert.assertTrue(driver.getTitle().toLowerCase(Locale.ROOT).contains("running shoes"),
+        Assert.assertTrue(page.getPageTitle().toLowerCase(Locale.ROOT).contains("running shoes"),
                 "Page title should retain the searched product terms");
     }
 
@@ -52,7 +48,7 @@ public class DecathlonSearchTest extends BaseTest {
         DecathlonSearchPage page = new DecathlonHomePage(driver).open().searchFor(query);
         var products = page.productResults();
         Assert.assertFalse(products.isEmpty(), "A valid running query should return products: " + query);
-        Assert.assertTrue(driver.getTitle().toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT)),
+        Assert.assertTrue(page.getPageTitle().toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT)),
                 "Search title should preserve the query evidence");
         Assert.assertTrue(products.stream().anyMatch(product -> PRICE.matcher(product.text()).find()),
                 "At least one result should expose a displayed price");
@@ -64,10 +60,9 @@ public class DecathlonSearchTest extends BaseTest {
     public void unmatchedSearchShowsNoResultsState() {
         String query = DecathlonSearchData.noResultsQuery();
         DecathlonSearchPage page = new DecathlonHomePage(driver).open().searchFor(query);
-        Assert.assertTrue(driver.getTitle().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)),
+        Assert.assertTrue(page.getPageTitle().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)),
                 "No-results route should retain the searched term");
-        Assert.assertTrue(driver.findElement(org.openqa.selenium.By.tagName("body")).getText()
-                        .contains("Sorry, No Results Found"),
+        Assert.assertTrue(page.hasNoResultsMessage(),
                 "The live application should render its explicit no-results message");
         Assert.assertTrue(page.productResults().stream()
                         .noneMatch(product -> product.text().toLowerCase(Locale.ROOT)
@@ -112,8 +107,7 @@ public class DecathlonSearchTest extends BaseTest {
                 "Every displayed result should identify the selected Men category");
         page.clearFilters();
         Assert.assertFalse(page.productResults().isEmpty(), "Clearing filters should restore product results");
-        Assert.assertTrue(driver.findElements(org.openqa.selenium.By.cssSelector("input[type=checkbox]"))
-                        .stream().filter(WebElement::isDisplayed).noneMatch(WebElement::isSelected),
+        Assert.assertTrue(page.areVisibleCheckboxesUnselected(),
                 "Clearing filters should clear selected checkbox state");
     }
 
@@ -148,14 +142,13 @@ public class DecathlonSearchTest extends BaseTest {
                 .map(match -> match.group().replaceAll("\\s", ""))
                 .findFirst().orElseThrow(() -> new AssertionError("Result price not displayed"));
         String productUrl = selected.href();
-        page.openProduct(productUrl);
-        Assert.assertTrue(driver.getCurrentUrl().contains("/p/"),
+        DecathlonProductPage details = page.openProduct(productUrl);
+        Assert.assertTrue(details.getCurrentUrl().contains("/p/"),
                 "Selecting a product should navigate to its details");
-        DecathlonProductPage details = new DecathlonProductPage(driver);
         String detailTitle = details.title();
         Assert.assertTrue(normalize(resultTitle).contains(normalize(detailTitle)),
                 "Product details heading should identify the selected listing result");
-        Assert.assertTrue(driver.getCurrentUrl().startsWith(productUrl),
+        Assert.assertTrue(details.getCurrentUrl().startsWith(productUrl),
                 "Product identity should remain consistent in the detail URL");
         Assert.assertTrue(details.productDetailsText().replaceAll("\\s", "")
                         .contains(resultPrice),
@@ -166,30 +159,24 @@ public class DecathlonSearchTest extends BaseTest {
     public void productNavigationSurvivesBackRefreshAndForward() {
         DecathlonSearchPage listing = new DecathlonHomePage(driver).open().searchFor(QUERY);
         var product = listing.productResults().get(0);
-        String listingUrl = driver.getCurrentUrl();
+        String listingUrl = listing.getCurrentUrl();
 
-        listing.openProduct(product.href());
-        Assert.assertTrue(driver.getCurrentUrl().contains("/p/"),
+        DecathlonProductPage productPage = listing.openProduct(product.href());
+        Assert.assertTrue(productPage.getCurrentUrl().contains("/p/"),
                 "Selecting a result should open its product details");
 
-        driver.navigate().back();
-        var wait = new WebDriverWait(driver,
-                Duration.ofSeconds(ConfigReader.getIntProperty("wait.timeout.seconds")));
-        wait.until(d -> d.getCurrentUrl().contains("/search"));
-        wait.until(d -> !listing.productResults().isEmpty());
+        listing.navigateBackToListing();
         Assert.assertFalse(listing.productResults().isEmpty(),
                 "Browser back should restore a usable product listing");
-        driver.navigate().refresh();
-        wait.until(d -> !listing.productResults().isEmpty());
-        Assert.assertTrue(driver.getCurrentUrl().contains("/search"),
+        listing.refreshListing();
+        Assert.assertTrue(listing.getCurrentUrl().contains("/search"),
                 "Refreshing should retain the search results route");
-        Assert.assertEquals(URLDecoder.decode(driver.getCurrentUrl(), StandardCharsets.UTF_8),
+        Assert.assertEquals(URLDecoder.decode(listing.getCurrentUrl(), StandardCharsets.UTF_8),
                 URLDecoder.decode(listingUrl, StandardCharsets.UTF_8),
                 "Refresh should preserve the current search URL");
 
-        driver.navigate().forward();
-        wait.until(d -> d.getCurrentUrl().contains("/p/"));
-        Assert.assertTrue(driver.getCurrentUrl().startsWith(product.href()),
+        DecathlonProductPage forwardPage = listing.navigateForwardToProduct();
+        Assert.assertTrue(forwardPage.getCurrentUrl().startsWith(product.href()),
                 "Browser forward should restore the same product identity");
     }
 
@@ -197,8 +184,7 @@ public class DecathlonSearchTest extends BaseTest {
     public void mainNavigationOpensMenRunningShoesCategory() {
         DecathlonSearchPage listing = new DecathlonHomePage(driver).open()
                 .openMenRunningShoesCategory();
-        Assert.assertTrue(driver.findElement(org.openqa.selenium.By.tagName("body")).getText()
-                        .contains("Men Running Shoes"),
+        Assert.assertTrue(listing.containsText("Men Running Shoes"),
                 "The selected homepage category should be identified in the rendered page");
         var products = listing.productResults();
         Assert.assertFalse(products.isEmpty(), "Category route should expose product listing links");

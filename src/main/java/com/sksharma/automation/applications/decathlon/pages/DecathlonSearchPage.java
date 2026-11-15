@@ -75,13 +75,11 @@ public final class DecathlonSearchPage extends BasePage {
     }
 
     public void openFilter(String filterName) {
-        wait.until(d -> d.findElements(DecathlonSearchElements.FILTER_BUTTONS).stream()
-                .anyMatch(button -> button.isDisplayed() && button.isEnabled()
-                        && button.getText().trim().equalsIgnoreCase(filterName)));
-        driver.findElements(DecathlonSearchElements.FILTER_BUTTONS).stream()
-                .filter(WebElement::isDisplayed).filter(WebElement::isEnabled)
-                .filter(button -> button.getText().trim().equalsIgnoreCase(filterName))
-                .findFirst().orElseThrow().click();
+        WebElement button = wait.until(d -> d.findElements(DecathlonSearchElements.FILTER_BUTTONS).stream()
+                .filter(b -> b.isDisplayed() && b.isEnabled()
+                        && b.getText().trim().equalsIgnoreCase(filterName))
+                .findFirst().orElse(null));
+        button.click();
     }
 
     public String selectBrand(String brand) {
@@ -99,22 +97,22 @@ public final class DecathlonSearchPage extends BasePage {
     }
 
     public void clearFilters() {
-        driver.findElements(DecathlonSearchElements.FILTER_BUTTONS).stream()
-                .filter(WebElement::isDisplayed).filter(WebElement::isEnabled)
-                .filter(button -> button.getText().trim().equalsIgnoreCase("Clear all"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Clear all filter control is absent"))
-                .click();
+        WebElement clearButton = wait.until(d -> d.findElements(DecathlonSearchElements.CLEAR_ALL_BUTTON).stream()
+                .filter(b -> b.isDisplayed() && b.isEnabled()
+                        && b.getText().trim().equalsIgnoreCase("Clear all"))
+                .findFirst().orElse(null));
+        clearButton.click();
         wait.until(d -> !productResults().isEmpty());
     }
 
     public void sortByPrice(boolean ascending) {
         String option = ascending ? "Price (low → high)" : "Price (high → low)";
         String firstBefore = productResults().stream().findFirst().map(ProductResult::href).orElse("");
-        driver.findElements(DecathlonSearchElements.FILTER_BUTTONS).stream()
-                .filter(WebElement::isDisplayed).filter(WebElement::isEnabled)
-                .filter(button -> button.getText().trim().matches("Most relevant|Price \\(.*\\)"))
-                .findFirst().orElseThrow(() -> new IllegalStateException("Sort control is absent"))
-                .click();
+        WebElement sortButton = wait.until(d -> d.findElements(DecathlonSearchElements.SORT_DROPDOWN_BUTTON).stream()
+                .filter(b -> b.isDisplayed() && b.isEnabled()
+                        && b.getText().trim().matches("Most relevant|Price \\(.*\\)"))
+                .findFirst().orElse(null));
+        sortButton.click();
         WebElement sortOption = wait.until(d -> d.findElements(DecathlonSearchElements.SORT_OPTIONS).stream()
                 .filter(WebElement::isDisplayed)
                 .filter(element -> element.getText().replaceAll("\\s+", " ").trim().equals(option))
@@ -122,7 +120,7 @@ public final class DecathlonSearchPage extends BasePage {
         sortOption.click();
         wait.until(d -> !productResults().isEmpty()
                 && (!firstBefore.equals(productResults().get(0).href())
-                || driver.findElements(DecathlonSearchElements.FILTER_BUTTONS).stream()
+                || driver.findElements(DecathlonSearchElements.SORT_DROPDOWN_BUTTON).stream()
                 .anyMatch(button -> button.isDisplayed() && button.getText().trim().equals(option))));
     }
 
@@ -144,13 +142,46 @@ public final class DecathlonSearchPage extends BasePage {
                 && productResults().stream().allMatch(condition));
     }
 
-    public void openProduct(String href) {
+    public DecathlonProductPage openProduct(String href) {
         WebElement link = wait.until(d -> d.findElements(DecathlonSearchElements.PRODUCT_LINKS)
                 .stream().filter(WebElement::isDisplayed)
                 .filter(element -> href.equals(element.getAttribute("href")))
                 .findFirst().orElse(null));
         link.click();
         wait.until(d -> d.getCurrentUrl().contains("/p/"));
+        return new DecathlonProductPage(driver);
+    }
+
+    public boolean hasNoResultsMessage() {
+        return driver.findElement(org.openqa.selenium.By.tagName("body")).getText()
+                .contains("Sorry, No Results Found");
+    }
+
+    public boolean areVisibleCheckboxesUnselected() {
+        return driver.findElements(DecathlonSearchElements.BRAND_CHOICES)
+                .stream().filter(WebElement::isDisplayed).noneMatch(WebElement::isSelected);
+    }
+
+    public void navigateBackToListing() {
+        methods.navigateBack();
+        wait.until(d -> d.getCurrentUrl().contains("/search"));
+        wait.until(d -> !productResults().isEmpty());
+    }
+
+    public void refreshListing() {
+        methods.refresh();
+        wait.until(d -> !productResults().isEmpty());
+    }
+
+    public DecathlonProductPage navigateForwardToProduct() {
+        driver.navigate().forward();
+        wait.until(d -> d.getCurrentUrl().contains("/p/"));
+        return new DecathlonProductPage(driver);
+    }
+
+    public boolean containsText(String text) {
+        return driver.findElement(org.openqa.selenium.By.tagName("body")).getText()
+                .contains(text);
     }
 
     public record ProductResult(String href, String text, String imageAlt) { }
