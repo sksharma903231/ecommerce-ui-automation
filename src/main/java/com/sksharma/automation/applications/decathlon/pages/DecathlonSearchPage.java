@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 public final class DecathlonSearchPage extends BasePage {
     private final WebDriverWait wait;
@@ -87,9 +88,10 @@ public final class DecathlonSearchPage extends BasePage {
     }
 
     public String selectFacet(String option) {
+        String pattern = "(?is).*\\b" + Pattern.quote(option.trim()) + "\\b.*";
         WebElement choice = wait.until(d -> d.findElements(DecathlonSearchElements.BRAND_CHOICES).stream()
                 .filter(WebElement::isDisplayed).filter(WebElement::isEnabled)
-                .filter(input -> brandLabel(input).toLowerCase().contains(option.toLowerCase()))
+                .filter(input -> brandLabel(input).matches(pattern))
                 .findFirst().orElse(null));
         String label = brandLabel(choice);
         choice.click();

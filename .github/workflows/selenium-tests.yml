@@ -5,6 +5,12 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
   test:
@@ -32,3 +38,33 @@ jobs:
           path: |
             target/surefire-reports/
             reports/
+      - name: Prepare GitHub Pages report
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          mkdir -p reports-site
+          latest_report=$(ls -t reports/ExtentReport-*.html 2>/dev/null | head -n 1 || true)
+          if [ -n "$latest_report" ]; then
+            cp "$latest_report" reports-site/index.html
+          else
+            echo "<p>No ExtentReport generated.</p>" > reports-site/index.html
+          fi
+          if [ -d reports/screenshots ]; then
+            cp -r reports/screenshots reports-site/screenshots
+          fi
+      - name: Upload GitHub Pages artifact
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports-site
+
+  deploy-report:
+    needs: test
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy ExtentReport to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,11 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Decathlon UI Automation Suite">
+    <listeners>
+        <listener class-name="com.sksharma.automation.listeners.ExtentReportListener"/>
+    </listeners>
+    <test name="Decathlon Discovery Tests">
+        <classes>
+            <class name="com.sksharma.automation.tests.decathlon.DecathlonSearchTest"/>
+        </classes>
+    </test>
+</suite>
